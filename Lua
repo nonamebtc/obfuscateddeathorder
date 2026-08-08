@@ -1,0 +1,655 @@
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Players = game:GetService("Players")
+local LP = Players.LocalPlayer
+local UIS = game:GetService("UserInputService")
+local RS = game:GetService("RunService")
+local Camera = workspace.CurrentCamera
+
+local Window = Rayfield:CreateWindow({
+   Name = "Death Order: Simon Says Script",
+   Icon = 0,
+   LoadingTitle = "Loading...",
+   LoadingSubtitle = "by elyos",
+   ShowText = "Rayfield",
+   Theme = "Default",
+   ToggleUIKeybind = "K",
+   DisableRayfieldPrompts = false,
+   DisableBuildWarnings = false,
+   ConfigurationSaving = {
+      Enabled = false,
+      FolderName = nil,
+      FileName = "Big Hub"
+   },
+   Discord = {
+      Enabled = true,
+      Invite = "3skG5AsYYM",
+      RememberJoins = true
+   },
+   KeySystem = false,
+   KeySettings = {
+      Title = "Untitled",
+      Subtitle = "Key System",
+      Note = "No method of obtaining the key is provided",
+      FileName = "Key",
+      SaveKey = true,
+      GrabKeyFromSite = false,
+      Key = {"Hello"}
+   }
+})
+
+local Tab = Window:CreateTab("Combat", 4483362458)
+local Tab2 = Window:CreateTab("Player", 4483362458)
+local Tab3 = Window:CreateTab("Miscs", 4483362458)
+local Button = Tab:CreateButton({
+   Name = "No Cooldown Fists",
+   Callback = function()
+      local old; old = hookfunction(getrenv().task.wait, function(...)
+         args = {...}
+         args[1] = 0
+         return old(unpack(args))
+      end)
+
+      local old; old = hookfunction(getrenv().wait, function(...)
+         args = {...}
+         args[1] = 0
+         return old(unpack(args))
+      end)
+   end,
+})
+
+local Paragraph = Tab:CreateParagraph({
+   Title = "How To Use: [FIRST OPEN THE (ALWAYS HIT TO HEAD)]", 
+   Content = "(Equip-Unequip fast and hold on screen if you are mobile or hold on left click if you are pc)"
+})
+
+local m = math.huge
+local cp = nil
+local player = LP
+local mouse = player:GetMouse()
+local hold = nil
+local con = {}
+local enabled1 = nil
+
+local Toggle = Tab:CreateToggle({
+   Name = "Always Hit To Head",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+      enabled1 = Value
+      if not enabled1 then
+         for i,v in pairs(con) do
+            if v then
+               v:Disconnect()
+            end
+         end
+         table.clear(con)
+         hold = nil
+         return
+      end
+      table.insert(con,mouse.Button1Down:Connect(function()
+         hold = true
+      end))
+      table.insert(con,mouse.Button1Up:Connect(function()
+         hold = false
+      end))
+      
+      -- Mobile destek
+      local touchStarted = UIS.TouchStarted:Connect(function()
+         hold = true
+      end)
+      table.insert(con, touchStarted)
+      
+      local touchEnded = UIS.TouchEnded:Connect(function()
+         hold = false
+      end)
+      table.insert(con, touchEnded)
+      
+      task.spawn(function()
+         while enabled1 do
+            if not hold then task.wait(.1);continue end
+            m = math.huge
+            cp = nil
+            if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then task.wait(.1);continue end
+            for i,v in next, Players:GetPlayers() do
+               if not v.Character or not v.Character:FindFirstChild("HumanoidRootPart") or v == LP then task.wait(.1);continue end
+               local dis = (player.Character:FindFirstChild("HumanoidRootPart").Position - v.Character:FindFirstChild("HumanoidRootPart").Position).Magnitude
+               if dis < m then
+                  m = dis
+                  cp = v.Character:FindFirstChild("Head")
+               end
+            end
+
+            local Event = player.Character and player.Character:FindFirstChild("Fists") and player.Character.Fists:FindFirstChild("fistremote")
+            local Event2 = player.Character and player.Character:FindFirstChild("Knife") and player.Character:FindFirstChild("Knife"):FindFirstChild("RemoteEvent")
+            if not cp then task.wait(.1);continue end
+            if Event then
+               Event:FireServer("lmb")
+               Event:FireServer("part", cp, cp.Position, Vector3.new(1, 0, 0))
+            end
+            if Event2 then
+               Event2:FireServer("2", cp)
+            end
+            task.wait(.1)
+         end
+      end)
+   end,
+})
+
+local con2 = {}
+local Toggle = Tab:CreateToggle({
+   Name = "Silent Aim",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+      local Players = game:GetService("Players")
+      local LP = Players.LocalPlayer
+      local Char = LP.Character or LP.CharacterAdded:Wait()
+      local Camera = workspace.CurrentCamera
+      local m = LP:GetMouse()
+      local FOV_RADIUS = math.huge
+      
+      if con2 then
+         for i,v in pairs(con2) do
+            pcall(function() v:Disconnect() end)
+         end
+         table.clear(con2)
+      end
+      
+      local s = Char:FindFirstChild("Pistol") and Char:FindFirstChild("Pistol"):FindFirstChild("PistolEquip")
+      local s2 = LP:FindFirstChild("Backpack") and LP:FindFirstChild("Backpack"):FindFirstChild("Pistol") and LP:FindFirstChild("Backpack"):FindFirstChild("Pistol"):FindFirstChild("PistolEquip")
+      
+      if not Value then 
+         if s then s.Disabled = false end
+         if s2 then s2.Disabled = false end
+         return
+      else
+         if s then s.Disabled = true end
+         if s2 then s2.Disabled = true end
+      end
+      
+      table.insert(con2,LP.CharacterAdded:Connect(function(v)
+         Char = v
+         table.insert(con2, Char.DescendantAdded:Connect(function(v)
+            if v:IsA("Tool") and v.Name == "Pistol" and v:FindFirstChild("PistolEquip") then
+               v:FindFirstChild("PistolEquip").Disabled = true
+            end
+         end))
+      end))
+      
+      table.insert(con2, Char.DescendantAdded:Connect(function(v)
+         if v:IsA("Tool") and v.Name == "Pistol" and v:FindFirstChild("PistolEquip") then
+            v:FindFirstChild("PistolEquip").Disabled = true
+         end
+      end))
+      
+      table.insert(con2, LP:WaitForChild("Backpack").DescendantAdded:Connect(function(v)
+         if v:IsA("Tool") and v.Name == "Pistol" and v:FindFirstChild("PistolEquip") then
+            v:FindFirstChild("PistolEquip").Disabled = true
+         end
+      end))
+      
+      local function GetClosestTarget()
+         local Center = Camera.ViewportSize / 2
+         local Closest = nil
+         local Best = FOV_RADIUS * FOV_RADIUS
+         
+         for _, Player in ipairs(Players:GetPlayers()) do
+            if Player ~= LP then
+               local EnemyChar = Player.Character
+               if EnemyChar then
+                  local EnemyH = EnemyChar:FindFirstChild("HumanoidRootPart")
+                  local Humanoid = EnemyChar:FindFirstChild("Humanoid")
+                  
+                  if EnemyH and Humanoid and Humanoid.Health > 0 then
+                     local ScreenPos, onScreen = Camera:WorldToViewportPoint(EnemyH.Position)
+                     
+                     if onScreen then
+                        local dx = ScreenPos.X - Center.X
+                        local dy = ScreenPos.Y - Center.Y
+                        local dist = dx*dx + dy*dy
+                        
+                        if dist < Best then
+                           Best = dist
+                           Closest = EnemyH
+                        end
+                     end
+                  end
+               end
+            end
+         end
+         
+         return Closest
+      end
+
+      table.insert(con2, m.Button1Down:Connect(function()
+         local Char = LP.Character
+         if not Char then return end
+         
+         local HRP = Char:FindFirstChild("HumanoidRootPart")
+         if not HRP then return end
+
+         local Pistol = Char:FindFirstChild("Pistol")
+         if not Pistol then return end
+         
+         local FireRequest = Pistol:FindFirstChild("FireRequest")
+         if not FireRequest then return end
+         local Handle = Pistol:FindFirstChild("Handle")
+         local MuzzlePos = Char:FindFirstChild("Head").Position
+         local TargetHead = GetClosestTarget()
+         if TargetHead then
+            
+            local EnemyChar = TargetHead.Parent
+            local RootPart = EnemyChar and EnemyChar:FindFirstChild("HumanoidRootPart")
+            local PredictedPos = TargetHead.Position
+            
+            if RootPart then
+               local velocity = RootPart.AssemblyLinearVelocity
+               local distance = (TargetHead.Position - MuzzlePos).Magnitude
+               local projectileSpeed = 500
+               local timeToTarget = distance / projectileSpeed
+               PredictedPos = TargetHead.Position + (velocity * timeToTarget)
+            end
+            
+            FireRequest:FireServer(MuzzlePos, (PredictedPos - MuzzlePos).Unit * 500)
+         end
+      end))
+      
+      -- Mobile destek
+      local touchFire = UIS.TouchStarted:Connect(function()
+         local Char = LP.Character
+         if not Char then return end
+         
+         local HRP = Char:FindFirstChild("HumanoidRootPart")
+         if not HRP then return end
+
+         local Pistol = Char:FindFirstChild("Pistol")
+         if not Pistol then return end
+         
+         local FireRequest = Pistol:FindFirstChild("FireRequest")
+         if not FireRequest then return end
+         local MuzzlePos = Char:FindFirstChild("Head").Position
+         local TargetHead = GetClosestTarget()
+         if TargetHead then
+            local EnemyChar = TargetHead.Parent
+            local RootPart = EnemyChar and EnemyChar:FindFirstChild("HumanoidRootPart")
+            local PredictedPos = TargetHead.Position
+            
+            if RootPart then
+               local velocity = RootPart.AssemblyLinearVelocity
+               local distance = (TargetHead.Position - MuzzlePos).Magnitude
+               local projectileSpeed = 500
+               local timeToTarget = distance / projectileSpeed
+               PredictedPos = TargetHead.Position + (velocity * timeToTarget)
+            end
+            
+            FireRequest:FireServer(MuzzlePos, (PredictedPos - MuzzlePos).Unit * 500)
+         end
+      end)
+      table.insert(con2, touchFire)
+   end,
+})
+local con3 = {}
+local con33 = {}
+local enabled2 = false
+local currentTrack = nil
+local hum = nil -- Global hum değişkeni
+
+local Toggle = Tab2:CreateToggle({
+   Name = "Inf Sprint",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+      enabled2 = Value
+      
+      local plr = LP
+      hum = plr.Character and plr.Character:FindFirstChild("Humanoid")
+      
+      -- Toggle kapatıldığında tüm bağlantıları temizle
+      if not enabled2 then
+         -- Tüm bağlantıları temizle
+         for i,v in pairs(con3) do
+            if v then
+               v:Disconnect()
+            end
+         end
+         table.clear(con3)
+         
+         for i,v in pairs(con33) do
+            if v then
+               v:Disconnect()
+            end
+         end
+         table.clear(con33)
+         
+         -- Animasyonu durdur ve hızı normale döndür
+         if currentTrack then
+            currentTrack:Stop()
+            currentTrack = nil
+         end
+         
+         if hum and hum.Parent then
+            hum.WalkSpeed = 16
+         end
+         return
+      end
+      
+      -- Toggle açıkken karakteri bekle
+      if not hum then
+         plr.CharacterAdded:Wait()
+         hum = plr.Character:WaitForChild("Humanoid")
+      end
+      
+      local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+      local anim = Instance.new("Animation")
+      anim.AnimationId = "rbxassetid://77234809848245"
+      currentTrack = animator:LoadAnimation(anim)
+      currentTrack.Priority = Enum.AnimationPriority.Action
+      
+      -- Shift basıldığında (PC)
+      local shiftCon = UIS.InputBegan:Connect(function(i, gp)
+         if i.KeyCode == Enum.KeyCode.LeftShift and enabled2 then
+            -- Önceki Heartbeat bağlantılarını temizle
+            for i,v in pairs(con33) do
+               if v then
+                  v:Disconnect()
+               end
+            end
+            table.clear(con33)
+            
+            -- Animasyonu oynat
+            if currentTrack and enabled2 then
+               currentTrack:Play()
+            end
+            
+            -- Heartbeat bağlantısını ekle
+            local hbCon = RS.Heartbeat:Connect(function()
+                if not enabled2 then
+                    if currentTrack then
+                        currentTrack:Stop()
+                    end
+                    if hum and hum.Parent then
+                        hum.WalkSpeed = 16
+                    end
+                    return
+                end
+                
+                if not hum or not hum.Parent then
+                    return
+                end
+                
+                hum.WalkSpeed = 28
+            end)
+            table.insert(con33, hbCon)
+         end
+      end)
+      table.insert(con3, shiftCon)
+      
+      -- Shift bırakıldığında (PC)
+      local shiftEndCon = UIS.InputEnded:Connect(function(i)
+         if i.KeyCode == Enum.KeyCode.LeftShift then
+            for i,v in pairs(con33) do
+               if v then
+                  v:Disconnect()
+               end
+            end
+            table.clear(con33)
+            
+            if currentTrack then
+                currentTrack:Stop()
+            end
+            
+            if hum and hum.Parent then
+               hum.WalkSpeed = 16
+            end
+         end
+      end)
+      table.insert(con3, shiftEndCon)
+      
+      -- MOBİL: SprintButton basılı tutma
+      local sprintButton = plr.PlayerGui:FindFirstChild("MobileDashGui") and plr.PlayerGui.MobileDashGui:FindFirstChild("SprintButton")
+      if sprintButton then
+         -- Basılı tutma başlangıcı
+         local touchStartCon = sprintButton.MouseButton1Down:Connect(function()
+            if enabled2 then
+               -- Önceki Heartbeat bağlantılarını temizle
+               for i,v in pairs(con33) do
+                  if v then
+                     v:Disconnect()
+                  end
+               end
+               table.clear(con33)
+               
+               -- Animasyonu oynat
+               if currentTrack and enabled2 then
+                  currentTrack:Play()
+               end
+               
+               -- Heartbeat bağlantısını ekle
+               local hbCon = RS.Heartbeat:Connect(function()
+                   if not enabled2 then
+                       if currentTrack then
+                           currentTrack:Stop()
+                       end
+                       if hum and hum.Parent then
+                           hum.WalkSpeed = 16
+                       end
+                       return
+                   end
+                   
+                   if not hum or not hum.Parent then
+                       return
+                   end
+                   
+                   hum.WalkSpeed = 28
+               end)
+               table.insert(con33, hbCon)
+            end
+         end)
+         table.insert(con3, touchStartCon)
+         
+         -- Basılı tutma bitişi
+         local touchEndCon = sprintButton.MouseButton1Up:Connect(function()
+            for i,v in pairs(con33) do
+               if v then
+                  v:Disconnect()
+               end
+            end
+            table.clear(con33)
+            
+            if currentTrack then
+                currentTrack:Stop()
+            end
+            
+            if hum and hum.Parent then
+               hum.WalkSpeed = 16
+            end
+         end)
+         table.insert(con3, touchEndCon)
+      end
+      
+      -- Karakter değiştiğinde
+      local charAddCon = plr.CharacterAdded:Connect(function(char)
+         hum = char:WaitForChild("Humanoid")
+         local newAnimator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum)
+         
+         if currentTrack then
+            currentTrack:Stop()
+            currentTrack = nil
+         end
+         
+         local newAnim = Instance.new("Animation")
+         newAnim.AnimationId = "rbxassetid://77234809848245"
+         currentTrack = newAnimator:LoadAnimation(newAnim)
+         currentTrack.Priority = Enum.AnimationPriority.Action
+      end)
+      table.insert(con3, charAddCon)
+   end,
+})
+
+local con4 = {}
+local Toggle = Tab2:CreateToggle({
+   Name = "No Ragdoll",
+   CurrentValue = false,
+   Flag = "Toggle1", -- A flag is the identifier for the configuration file; make sure every element has a different flag if you're using configuration saving to ensure no overlaps
+   Callback = function(Value)
+      if not Value then
+         for i,v in pairs(con4) do
+         if v then
+            v:Disconnect()
+         end
+         end
+         table.clear(con4)
+         return
+      end
+   local function Setup(Character)
+    local Humanoid = Character:WaitForChild("Humanoid")
+
+    table.insert(con4,Humanoid.StateChanged:Connect(function(_, NewState)
+        if NewState == Enum.HumanoidStateType.PlatformStanding
+        or NewState == Enum.HumanoidStateType.FallingDown then
+            Humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+            task.wait()
+            Humanoid:ChangeState(Enum.HumanoidStateType.Running)
+        end
+    end))
+end
+
+if LP.Character then
+    Setup(LP.Character)
+end
+
+table.insert(con4,LP.CharacterAdded:Connect(Setup))
+   end,
+})
+
+local con5 = {}
+local savedDurations = {} -- ProximityPrompt'ların orijinal sürelerini sakla
+local promptConnections = {} -- Bağlantıları sakla
+
+local Toggle = Tab3:CreateToggle({
+   Name = "No Proximity Prompt",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+      
+      if not Value then
+         -- Toggle kapandı: Tüm süreleri geri yükle
+         for prompt, duration in pairs(savedDurations) do
+            if prompt and prompt.Parent then
+               prompt.HoldDuration = duration
+            end
+         end
+         
+         -- Bağlantıları temizle
+         for i,v in pairs(promptConnections) do
+            if v then
+               v:Disconnect()
+            end
+         end
+         table.clear(promptConnections)
+         table.clear(savedDurations)
+         
+         -- DescendantAdded bağlantısını da temizle
+         for i,v in pairs(con5) do
+            if v then
+               v:Disconnect()
+            end
+         end
+         table.clear(con5)
+         return
+      end
+      
+      -- Toggle açık: Tüm ProximityPrompt'ları bul ve sürelerini sıfırla
+      local function setup(prompt)
+         if not prompt:IsA("ProximityPrompt") then
+            return
+         end
+         
+         -- Eğer bu prompt daha önce kaydedilmemişse, orijinal süresini kaydet
+         if not savedDurations[prompt] then
+            savedDurations[prompt] = prompt.HoldDuration
+         end
+         
+         -- Süreyi 0 yap
+         prompt.HoldDuration = 0
+         
+         -- Süre değiştiğinde tekrar 0 yapmak için bağlantı ekle
+         local conn = prompt:GetPropertyChangedSignal("HoldDuration"):Connect(function()
+            if prompt.HoldDuration ~= 0 and savedDurations[prompt] then
+               prompt.HoldDuration = 0
+            end
+         end)
+         table.insert(promptConnections, conn)
+      end
+      
+      -- Mevcut tüm Prompt'ları tara
+      for _, v in ipairs(workspace:GetDescendants()) do
+         setup(v)
+      end
+      
+      -- Yeni eklenen Prompt'lar için
+      local descConn = workspace.DescendantAdded:Connect(setup)
+      table.insert(con5, descConn)
+      
+   end,
+})
+local Toggle = Tab2:CreateToggle({
+   Name = "Auto Parkour",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+       -- Auto parkour
+       local obby = workspace:WaitForChild("Obby")
+       local pl = LP
+       local finish1, finish2, finish3
+       local connections = {} -- Bağlantıları saklamak için tablo
+       
+       -- Bağlantıları temizleme fonksiyonu
+       local function ClearConnections()
+           for i, conn in ipairs(connections) do
+               conn:Disconnect()
+           end
+           connections = {}
+       end
+       
+       if Value then
+           -- True: Bağlantıları oluştur
+           
+           -- Başlangıçta mevcut olanları kontrol et
+           for i, v in pairs(obby:GetDescendants()) do
+               finish1, finish2, finish3 = obby:FindFirstChild("Finish"), obby:FindFirstChild("Finish2"), obby:FindFirstChild("Buttons3") and obby:FindFirstChild("Buttons3"):FindFirstChild("Button11") and obby:FindFirstChild("Buttons3"):FindFirstChild("Button11"):FindFirstChild("Finish3")
+
+               if v:IsA("TouchTransmitter") and v.Parent and v.Parent:IsA("BasePart") then
+                   if v.Parent == finish1 or v.Parent == finish2 or v.Parent == finish3 then
+                       if not pl.Character then pl.CharacterAdded:Wait() end
+                       firetouchinterest(pl.Character:FindFirstChild("Left Leg"), v.Parent, true)
+                       task.wait(.1)
+                       firetouchinterest(pl.Character:FindFirstChild("Left Leg"), v.Parent, false)
+                   end
+               end
+           end
+
+           -- DescendantAdded bağlantısını ekle
+           local connection = obby.DescendantAdded:Connect(function(v)
+               finish1, finish2, finish3 = obby:FindFirstChild("Finish"), obby:FindFirstChild("Finish2"), obby:FindFirstChild("Buttons3") and obby:FindFirstChild("Buttons3"):FindFirstChild("Button11") and obby:FindFirstChild("Buttons3"):FindFirstChild("Button11"):FindFirstChild("Finish3")
+
+               if v:IsA("TouchTransmitter") and v.Parent and v.Parent:IsA("BasePart") then
+                   if v.Parent == finish1 or v.Parent == finish2 or v.Parent == finish3 then
+                       if not pl.Character then pl.CharacterAdded:Wait() end
+                       task.wait(10)
+                       firetouchinterest(pl.Character:FindFirstChild("Left Leg"), v.Parent, true)
+                       task.wait(.1)
+                       firetouchinterest(pl.Character:FindFirstChild("Left Leg"), v.Parent, false)
+                   end
+               end
+           end)
+           
+           table.insert(connections, connection)
+           
+       else
+           -- False: Tüm bağlantıları temizle
+           ClearConnections()
+       end
+   end,
+})
