@@ -637,6 +637,7 @@ local Toggle = Tab2:CreateToggle({
                if v:IsA("TouchTransmitter") and v.Parent and v.Parent:IsA("BasePart") then
                    if v.Parent == finish1 or v.Parent == finish2 or v.Parent == finish3 then
                        if not pl.Character then pl.CharacterAdded:Wait() end
+                       if v.Parent == finish2 then task.wait(10) end
                        task.wait(10)
                        firetouchinterest(pl.Character:FindFirstChild("Left Leg"), v.Parent, true)
                        task.wait(.1)
