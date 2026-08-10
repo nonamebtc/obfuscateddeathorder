@@ -135,7 +135,6 @@ local Toggle = Tab:CreateToggle({
       end)
    end,
 })
-
 local con2 = {}
 local Toggle = Tab:CreateToggle({
    Name = "Silent Aim",
@@ -221,42 +220,49 @@ local Toggle = Tab:CreateToggle({
          
          return Closest
       end
-
-      table.insert(con2, m.Button1Down:Connect(function()
-         local Char = LP.Character
-         if not Char then return end
-         
-         local HRP = Char:FindFirstChild("HumanoidRootPart")
-         if not HRP then return end
-
-         local Pistol = Char:FindFirstChild("Pistol")
-         if not Pistol then return end
-         
-         local FireRequest = Pistol:FindFirstChild("FireRequest")
-         if not FireRequest then return end
-         local Handle = Pistol:FindFirstChild("Handle")
-         local MuzzlePos = Char:FindFirstChild("Head").Position
-         local TargetHead = GetClosestTarget()
-         if TargetHead then
-            
-            local EnemyChar = TargetHead.Parent
-            local RootPart = EnemyChar and EnemyChar:FindFirstChild("HumanoidRootPart")
-            local PredictedPos = TargetHead.Position
-            
-            if RootPart then
-               local velocity = RootPart.AssemblyLinearVelocity
-               local distance = (TargetHead.Position - MuzzlePos).Magnitude
-               local projectileSpeed = 500
-               local timeToTarget = distance / projectileSpeed
-               PredictedPos = TargetHead.Position + (velocity * timeToTarget)
-            end
-            
-            FireRequest:FireServer(MuzzlePos, (PredictedPos - MuzzlePos).Unit * 500)
-         end
-      end))
       
-      -- Mobile destek
-      local touchFire = UIS.TouchStarted:Connect(function()
+      local function CheckWall(startPos, endPos, targetPart)
+         local raycastParams = RaycastParams.new()
+         raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+         raycastParams.FilterDescendantsInstances = {LP.Character}
+         
+         local direction = (endPos - startPos).Unit
+         local distance = (endPos - startPos).Magnitude
+         
+         local rayResult = workspace:Raycast(startPos, direction * distance, raycastParams)
+         
+         if rayResult then
+            local hit = rayResult.Instance
+            if targetPart and hit:IsDescendantOf(targetPart.Parent) then
+               return true, "Bright green"
+            end
+            return false, "Bright red"
+         end
+         
+         return true, "Bright green"
+      end
+      
+      local function CreateBulletTrail(startPos, endPos, color)
+         local trail = Instance.new("Part")
+         trail.Anchored = true
+         trail.CanCollide = false
+         trail.Material = Enum.Material.Neon
+         trail.BrickColor = BrickColor.new(color)
+         trail.Size = Vector3.new(0.1, 0.1, (endPos - startPos).Magnitude)
+         trail.CFrame = CFrame.lookAt(startPos, endPos) * CFrame.new(0, 0, -(endPos - startPos).Magnitude / 2)
+         trail.Parent = workspace
+         
+         game:GetService("Debris"):AddItem(trail, 0.2)
+         
+         local light = Instance.new("PointLight", trail)
+         light.Brightness = 2
+         light.Range = 10
+         light.Color = color == "Bright green" and Color3.new(0, 1, 0) or Color3.new(1, 0, 0)
+         
+         return trail
+      end
+      
+      local function FireWeapon()
          local Char = LP.Character
          if not Char then return end
          
@@ -268,8 +274,13 @@ local Toggle = Tab:CreateToggle({
          
          local FireRequest = Pistol:FindFirstChild("FireRequest")
          if not FireRequest then return end
-         local MuzzlePos = Char:FindFirstChild("Head").Position
+         
+         local Head = Char:FindFirstChild("Head")
+         if not Head then return end
+         
+         local MuzzlePos = Head.Position
          local TargetHead = GetClosestTarget()
+         
          if TargetHead then
             local EnemyChar = TargetHead.Parent
             local RootPart = EnemyChar and EnemyChar:FindFirstChild("HumanoidRootPart")
@@ -283,10 +294,28 @@ local Toggle = Tab:CreateToggle({
                PredictedPos = TargetHead.Position + (velocity * timeToTarget)
             end
             
-            FireRequest:FireServer(MuzzlePos, (PredictedPos - MuzzlePos).Unit * 500)
+            local endPos = MuzzlePos + (PredictedPos - MuzzlePos).Unit * 500
+            local canShoot, trailColor = CheckWall(MuzzlePos, endPos, TargetHead)
+            
+            if canShoot then
+               CreateBulletTrail(MuzzlePos, endPos, trailColor)
+               FireRequest:FireServer(MuzzlePos, (PredictedPos - MuzzlePos).Unit * 500)
+            else
+               CreateBulletTrail(MuzzlePos, endPos, trailColor)
+            end
          end
-      end)
-      table.insert(con2, touchFire)
+      end
+
+      table.insert(con2, m.Button1Down:Connect(FireWeapon))
+      
+      local FireButton = LP:FindFirstChild("PlayerGui") and LP.PlayerGui:FindFirstChild("MobileDashGui") and LP.PlayerGui.MobileDashGui:FindFirstChild("FireButton")
+      if FireButton then
+         local buttonConnection = FireButton.MouseButton1Click:Connect(FireWeapon)
+         table.insert(con2, buttonConnection)
+         
+         local touchConnection = FireButton.TouchTap:Connect(FireWeapon)
+         table.insert(con2, touchConnection)
+      end
    end,
 })
 local con3 = {}
